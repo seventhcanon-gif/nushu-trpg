@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="description" content="女書：失重之歌 — 一個關於符號、引力與女性連結的卡牌RPG">
+  <meta name="theme-color" content="#080408">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="女書">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>女書：失重之歌</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+  <style>
+/* ─── RESET & TOKENS ─────────────────────────────────── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080408;--surface:#100810;--panel:#180d18;--border:#3d1a38;
+  --text:#f0e8d8;--dim:#a89080;--gold:#c8a060;--rose:#e8809a;
+  --jade:#78c8a0;--ink:#8090e0;--lilac:#9878e0;--amber:#e0b070;
+  --c-姊:#e88088;--c-書:#8090e0;--c-苦:#9878e0;--c-情:#e0b070;--c-夢:#78c8a0;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+  color:var(--text);font-family:'Noto Serif SC','PingFang SC','Hiragino Sans GB',serif}
+#app{width:100%;height:100%;position:relative;overflow:hidden}
+canvas#bg-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ─── MUTE BUTTON ─────────────────────────────────────── */
+#mute-btn{
+  position:fixed;top:12px;right:12px;z-index:1000;
+  background:rgba(24,13,24,.85);border:1px solid var(--border);
+  color:var(--dim);width:38px;height:38px;border-radius:50%;
+  cursor:pointer;font-size:17px;display:flex;align-items:center;
+  justify-content:center;backdrop-filter:blur(6px);
+  transition:border-color .2s,transform .15s;touch-action:manipulation;
+}
+#mute-btn:hover{border-color:var(--gold);transform:scale(1.1)}
+#mute-btn:active{transform:scale(.92)}
+
+/* ─── SCREENS ─────────────────────────────────────────── */
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:1;
+  overflow-y:auto;overflow-x:hidden;padding:16px 16px 24px;
+}
+.screen.fade{animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ─── TITLE ───────────────────────────────────────────── */
+#title-screen{background:radial-gradient(ellipse at center,#220d20 0%,#080408 70%)}
+.title-bg-char{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:clamp(80px,22vw,180px);color:var(--rose);opacity:.04;
+  pointer-events:none;font-weight:700;animation:floatDeco 7s ease-in-out infinite;
+}
+@keyframes floatDeco{
+  0%,100%{transform:translate(-50%,-50%) translateY(0);opacity:.04}
+  50%{transform:translate(-50%,-50%) translateY(-18px);opacity:.07}
+}
+.title-wrap{text-align:center;position:relative;z-index:2}
+.t-zh{
+  font-size:clamp(30px,7.5vw,64px);font-weight:300;letter-spacing:.4em;
+  background:linear-gradient(135deg,#c8a060,#e8809a,#c8a060 80%);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:shimmer 4s linear infinite;margin-bottom:6px;
+}
+@keyframes shimmer{0%{background-position:0% 0}100%{background-position:200% 0}}
+.t-en{font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(12px,2.8vw,19px);color:var(--dim);letter-spacing:.2em;margin-bottom:26px}
+.t-divider{width:180px;height:1px;margin:18px auto;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.t-quote{font-size:clamp(11px,2.4vw,14px);color:var(--dim);line-height:2.1;
+  max-width:370px;margin:0 auto 34px;font-style:italic;font-weight:300}
+
+/* ─── BUTTONS ─────────────────────────────────────────── */
+.btn{
+  padding:13px 34px;border:1px solid currentColor;background:transparent;
+  font-family:'Noto Serif SC',serif;font-size:15px;letter-spacing:.22em;
+  cursor:pointer;position:relative;overflow:hidden;transition:color .3s;
+  touch-action:manipulation;
+}
+.btn::before{content:'';position:absolute;inset:0;background:currentColor;
+  transform:scaleX(0);transform-origin:left;transition:transform .32s;z-index:0}
+.btn:hover::before,.btn:active::before{transform:scaleX(1)}
+.btn:hover,.btn:active{color:var(--bg)!important}
+.btn span{position:relative;z-index:1}
+.btn-rose{color:var(--rose)}.btn-jade{color:var(--jade)}
+.btn-gold{color:var(--gold)}.btn-dim{color:var(--dim);border-color:var(--border)}
+
+/* ─── SECTION HEADINGS ────────────────────────────────── */
+.sec-title{font-size:clamp(19px,4.5vw,27px);font-weight:300;letter-spacing:.3em;
+  color:var(--gold);text-align:center;margin-bottom:6px}
+.sec-sub{font-size:13px;color:var(--dim);text-align:center;letter-spacing:.14em;
+  font-family:'Cormorant Garamond',serif;font-style:italic;margin-bottom:20px}
+
+/* ─── ROLE SELECT ─────────────────────────────────────── */
+.roles-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));
+  gap:14px;width:100%;max-width:710px}
+.role-card{
+  background:var(--panel);border:1px solid var(--border);padding:20px 16px;
+  cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;
+  position:relative;overflow:hidden;touch-action:manipulation;
+}
+.role-card::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--rose),transparent);
+  opacity:0;transition:opacity .3s}
+.role-card:hover{transform:translateY(-5px);border-color:var(--rose);
+  box-shadow:0 8px 30px rgba(232,128,154,.14)}
+.role-card:hover::after{opacity:.08}
+.rc-icon{font-size:34px;margin-bottom:9px;display:block}
+.rc-name{font-size:17px;font-weight:600;color:var(--gold);letter-spacing:.2em;margin-bottom:3px}
+.rc-en{font-size:11px;color:var(--dim);letter-spacing:.1em;margin-bottom:9px;
+  font-family:'Cormorant Garamond',serif;font-style:italic}
+.rc-desc{font-size:12px;color:var(--dim);line-height:1.85;margin-bottom:10px}
+.rc-pass{font-size:11px;color:var(--jade);font-style:italic;margin-bottom:10px}
+.rc-hand{display:flex;flex-wrap:wrap;gap:5px}
+.mini-chip{width:25px;height:25px;border-radius:5px;display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;border:1px solid;opacity:.85}
+
+/* ─── MAP ─────────────────────────────────────────────── */
+#map-screen{background:radial-gradient(ellipse at center,#180d16 0%,#080408 70%)}
+.map-stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
+  font-size:12px;color:var(--dim);margin-bottom:12px}
+.stat-val{font-weight:600}
+.map-wrap{position:relative;width:min(480px,93vw);height:min(410px,54vh)}
+#map-canvas{width:100%;height:100%;border-radius:8px;cursor:pointer}
+.map-legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;
+  margin-top:9px;font-size:11px;color:var(--dim)}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+.map-hint{margin-top:12px;font-size:12px;color:var(--dim);text-align:center;
+  font-style:italic;max-width:380px;line-height:1.85}
+
+/* ─── SCENE ───────────────────────────────────────────── */
+#scene-screen{justify-content:flex-start;padding-top:16px;gap:0}
+#scene-screen.night{background:radial-gradient(ellipse at 50% 90%,#080a20 0%,#080408 65%)}
+#scene-screen:not(.night){background:radial-gradient(ellipse at 50% 90%,#1a0d1a 0%,#080408 65%)}
+.scene-hdr{width:100%;max-width:580px;display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.scene-loc{flex:1}
+.sloc-name{font-size:17px;color:var(--gold);letter-spacing:.22em}
+.sloc-sub{font-size:11px;color:var(--dim);margin-top:3px}
+.grav-meter{display:flex;align-items:center;gap:5px}
+.grav-lbl{font-size:10px;color:var(--dim)}
+.grav-pips{display:flex;gap:3px}
+.grav-pip{width:12px;height:12px;border-radius:50%;background:var(--rose)}
+.scene-narr{
+  width:100%;max-width:580px;background:var(--panel);border:1px solid var(--border);
+  border-left:3px solid var(--rose);padding:17px 19px 15px;
+  font-size:clamp(12px,2.7vw,14px);line-height:2.1;color:var(--text);
+  font-style:italic;position:relative;margin-bottom:14px;
+}
+.scene-narr::before{content:'❝';position:absolute;top:-10px;left:13px;
+  font-size:36px;color:var(--rose);opacity:.22;font-style:normal}
+.choices-wrap{width:100%;max-width:580px}
+.choices-title{font-size:12px;color:var(--dim);letter-spacing:.2em;text-align:center;margin-bottom:9px}
+.choice{
+  width:100%;background:var(--panel);border:1px solid var(--border);
+  padding:13px 15px;margin-bottom:8px;display:flex;align-items:center;
+  gap:11px;cursor:pointer;text-align:left;
+  transition:border-color .22s,background .22s;touch-action:manipulation;
+}
+.choice:hover{border-color:var(--gold);background:rgba(200,160,96,.04)}
+.choice-tag{width:33px;height:33px;border-radius:6px;display:flex;
+  align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0}
+.choice-body{flex:1}
+.choice-action{font-size:13px;color:var(--text);margin-bottom:3px}
+.choice-need{font-size:11px;color:var(--dim)}
+.choice-g{font-size:12px;color:var(--rose);flex-shrink:0}
+.scene-footer{width:100%;max-width:580px;margin-top:11px;display:flex;justify-content:center}
+
+/* ─── CARD PLAY ───────────────────────────────────────── */
+#cardplay-screen{justify-content:flex-start;gap:0;padding:0}
+.cp-header{
+  width:100%;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 15px;display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.cp-title{flex:1;font-size:13px;color:var(--dim);letter-spacing:.07em}
+.bvg{display:flex;align-items:center;gap:6px;font-size:12px}
+.bvg-b{font-size:24px;font-weight:700;color:var(--jade);min-width:26px;text-align:center;transition:all .2s}
+.bvg-sep{color:var(--dim);font-size:11px}
+.bvg-g{font-size:24px;font-weight:700;color:var(--rose);min-width:26px;text-align:center}
+.bvg-b.winning{color:#a0ffcc;text-shadow:0 0 10px rgba(120,200,160,.5)}
+.cp-challenge{width:100%;max-width:600px;margin:10px auto 0;padding:0 13px}
+.ch-box{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--amber);
+  padding:11px 13px;font-size:12px;color:var(--dim);line-height:1.8;margin-bottom:8px}
+.ability-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.ability-tag{padding:3px 9px;border-radius:20px;font-size:10px;border:1px solid}
+.hand-area{flex:1;width:100%;max-width:640px;margin:0 auto;padding:0 10px;overflow-y:auto}
+.hand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:6px 0 10px}
+.sigil-card{
+  aspect-ratio:.72;border-radius:9px;border:2px solid transparent;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 5px;user-select:none;background:var(--panel);touch-action:manipulation;
+}
+.sigil-card:active{transform:scale(.93)}
+.sigil-card.selected{
+  border-color:var(--gold)!important;transform:translateY(-9px);
+  box-shadow:0 10px 26px rgba(200,160,96,.25);
+}
+.card-glyph{font-size:clamp(28px,5.5vw,40px);font-weight:700;line-height:1;margin-bottom:5px}
+.card-elem{font-size:9px;opacity:.65;letter-spacing:.05em;margin-bottom:4px}
+.card-pips{display:flex;align-items:center;gap:2px;font-size:10px}
+.pip{width:5px;height:5px;border-radius:50%;display:inline-block}
+.card-note{position:absolute;bottom:5px;right:5px;font-size:8px;opacity:.55;text-align:right}
+.card-bonus{font-size:10px;margin-left:3px;font-weight:700}
+.sediment-bar{font-size:11px;color:var(--dim);text-align:center;padding:3px 0}
+.cp-footer{width:100%;max-width:600px;margin:6px auto 10px;padding:0 13px;display:flex;gap:9px}
+.btn-resolve{
+  flex:1;padding:13px;background:transparent;border:1px solid var(--jade);
+  color:var(--jade);font-family:'Noto Serif SC',serif;font-size:14px;
+  letter-spacing:.16em;cursor:pointer;position:relative;overflow:hidden;
+  transition:color .3s;touch-action:manipulation;
+}
+.btn-resolve::before{content:'';position:absolute;inset:0;background:var(--jade);
+  transform:scaleX(0);transform-origin:left;transition:transform .3s;z-index:0}
+.btn-resolve:hover::before,.btn-resolve:active::before{transform:scaleX(1)}
+.btn-resolve:hover,.btn-resolve:active{color:var(--bg)}
+.btn-resolve span{position:relative;z-index:1}
+.btn-resolve:disabled{opacity:.4;cursor:not-allowed}
+.btn-resolve:disabled::before{display:none}
+
+/* ─── RESOLUTION ──────────────────────────────────────── */
+#resolution-screen{gap:15px;text-align:center;
+  background:radial-gradient(ellipse at center,#1a0d1a 0%,#080408 70%)}
+.res-emblem{
+  width:88px;height:88px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:36px;border:2px solid;
+  animation:pulse2 2.5s ease-in-out infinite;
+}
+.res-emblem.ok{border-color:var(--jade);color:var(--jade);box-shadow:0 0 28px rgba(120,200,160,.2)}
+.res-emblem.bad{border-color:var(--rose);color:var(--rose);box-shadow:0 0 28px rgba(232,128,154,.2)}
+@keyframes pulse2{0%,100%{box-shadow:0 0 10px transparent}50%{box-shadow:0 0 35px currentColor}}
+.res-type{font-size:22px;font-weight:600;letter-spacing:.3em}
+.res-type.ok{color:var(--jade)}.res-type.bad{color:var(--rose)}
+.res-nums{display:flex;align-items:center;gap:13px;font-size:13px;color:var(--dim)}
+.res-nums .big{font-size:28px;font-weight:700}
+.res-nums .j{color:var(--jade)}.res-nums .r{color:var(--rose)}
+.res-narr{max-width:500px;background:var(--panel);border:1px solid var(--border);
+  padding:17px 21px;font-size:clamp(12px,2.4vw,14px);line-height:2.1;
+  color:var(--text);font-style:italic}
+.res-thread{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--dim);
+  padding:9px 17px;background:var(--panel);border:1px solid var(--border);
+  max-width:500px;width:100%}
+.res-thread-icon{font-size:17px;color:var(--amber)}
+
+/* ─── ENDINGS ─────────────────────────────────────────── */
+.end-screen{gap:13px;text-align:center}
+.ending-float{font-size:68px;animation:floatEnd 4s ease-in-out infinite;margin-bottom:4px}
+@keyframes floatEnd{0%,100%{transform:translateY(0)}50%{transform:translateY(-13px)}}
+.ending-title{font-size:clamp(21px,5vw,36px);font-weight:300;letter-spacing:.38em}
+.ending-sub{font-size:13px;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',serif}
+.ending-poem{max-width:460px;font-size:clamp(12px,2.4vw,14px);line-height:2.2;
+  color:var(--dim);font-style:italic;text-align:center}
+.ending-note{font-size:11px;color:rgba(168,144,128,.55);font-style:italic;max-width:420px;line-height:1.7}
+.ending-stats{font-size:12px;color:var(--dim);letter-spacing:.05em}
+.divider-h{width:150px;height:1px;margin:2px auto;
+  background:linear-gradient(90deg,transparent,currentColor,transparent)}
+
+/* ─── MISC ────────────────────────────────────────────── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  </style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<button id="mute-btn" aria-label="Toggle sound" title="靜音/開聲">🎵</button>
+<div id="app"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   AUDIO SYSTEM  (Web Audio API — fully procedural)
+   ═══════════════════════════════════════════════════════ */
+const audio = {
+  ctx: null, master: null, bgGain: null,
+  bgOscs: [], muted: false, ready: false,
+
+  init() {
+    if (this.ready) return;
+    try {
+      this.ctx    = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.85;
+      this.master.connect(this.ctx.destination);
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.ready = true;
+      setTimeout(() => this.startAmbient(), 600);
+    } catch(e) { console.warn('Audio unavailable:', e); }
+  },
+
+  toggle() {
+    if (!this.ready) { this.init(); return false; }
+    this.muted = !this.muted;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.4);
+    return this.muted;
+  },
+
+  /* ── Reverb impulse ── */
+  reverb(dur = 1.2, decay = 2.5) {
+    if (!this.ready) return null;
+    const rate = this.ctx.sampleRate;
+    const len  = Math.floor(rate * dur);
+    const buf  = this.ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+    }
+    const c = this.ctx.createConvolver(); c.buffer = buf; return c;
+  },
+
+  /* ── Single note ── */
+  note(freq, dur = 0.3, type = 'sine', vol = 0.11, delay = 0, withRev = true) {
+    if (!this.ready || this.muted) return;
+    const t   = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g   = this.ctx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.015);
+    g.gain.setValueAtTime(vol, t + dur * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    if (withRev) {
+      const rv = this.reverb(Math.min(dur * 0.6, 0.8), 3);
+      if (rv) { g.connect(rv); rv.connect(this.master); }
+      else    { g.connect(this.master); }
+    } else { g.connect(this.master); }
+    osc.start(t); osc.stop(t + dur + 0.08);
+  },
+
+  /* ── Ambient pentatonic drone ── */
+  startAmbient() {
+    if (!this.ready || this.bgOscs.length) return;
+    // C3 G3 C4 E4 G4 A4 — gentle drone layers
+    const freqs = [130.81, 196.0, 261.63, 329.63, 392.0, 440.0];
+    const vols  = [.016,   .011,  .009,   .007,   .006,  .005];
+
+    const bgG = this.ctx.createGain();
+    bgG.gain.setValueAtTime(0, this.ctx.currentTime);
+    bgG.gain.setTargetAtTime(1, this.ctx.currentTime, 5); // 5s fade in
+    bgG.connect(this.master);
+    this.bgGain = bgG;
+
+    const rv = this.reverb(3.0, 2.5);
+    if (rv) rv.connect(bgG);
+    const dest = rv || bgG;
+
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = this.ctx.createOscillator();
+      const g   = this.ctx.createGain();
+      const lfo = this.ctx.createOscillator();
+      const lg  = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.value = freqs[i] + (Math.random() - .5) * .4;
+      g.gain.value = vols[i];
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.06 + Math.random() * 0.04;
+      lg.gain.value = vols[i] * 0.28;
+
+      lfo.connect(lg); lg.connect(g.gain);
+      osc.connect(g); g.connect(dest);
+      osc.start(); lfo.start();
+      this.bgOscs.push(osc, lfo);
+    }
+    this._scheduleArp();
+  },
+
+  _scheduleArp() {
+    if (!this.ready) return;
+    const delay = 9000 + Math.random() * 14000;
+    setTimeout(() => {
+      if (!this.muted && this.ready) {
+        const penta = [523.25, 659.25, 784.0, 880.0, 1046.5];
+        const f = penta[Math.floor(Math.random() * penta.length)];
+        this.note(f, 1.0, 'sine', 0.035, 0, true);
+      }
+      this._scheduleArp();
+    }, delay);
+  },
+
+  /* ── Named SFX ── */
+  clickSfx()  { this.note(880, 0.06, 'sine', 0.05, 0, false); },
+  cardPick()  { this.note(659.25, 0.13, 'sine', 0.08); },
+  cardDrop()  { this.note(440,    0.10, 'sine', 0.06); },
+
+  successSfx() {
+    const ns = [523.25, 659.25, 784.0, 880.0, 1046.5];
+    ns.forEach((f, i) => this.note(f, 0.6, 'sine', 0.10 + i*.01, i*.11));
+  },
+
+  failureSfx() {
+    if (!this.ready || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g   = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(75, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+    g.gain.setValueAtTime(0.13, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(g); g.connect(this.master);
+    osc.start(now); osc.stop(now + 0.65);
+  },
+
+  threadSfx() {
+    if (!this.ready || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g   = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(330, now);
+    osc.frequency.exponentialRampToValueAtTime(990, now + 0.45);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.connect(g); g.connect(this.master);
+    osc.start(now); osc.stop(now + 0.7);
+    setTimeout(() => this.note(1320, 0.35, 'sine', 0.045), 320);
+  },
+
+  victorySfx() {
+    // 8-note ascending melody
+    const mel = [523.25,659.25,784.0,880.0,1046.5,880.0,784.0,1046.5];
+    mel.forEach((f, i) => this.note(f, i < 7 ? 0.45 : 1.3, 'sine', 0.12 + i*.006, i*.22));
+  },
+
+  defeatSfx() {
+    [440.0, 392.0, 329.63, 261.63].forEach((f, i) => this.note(f, 0.8, 'sine', 0.09, i*.28));
+  },
+
+  sceneSfx() {
+    this.note(220, 0.9, 'sine', 0.04);
+    setTimeout(() => this.note(261.63, 0.6, 'sine', 0.03), 350);
+  },
+
+  mapSfx() {
+    this.note(196.0, 0.8, 'sine', 0.04);
+    setTimeout(() => this.note(261.63, 0.6, 'sine', 0.03), 220);
+  },
+
+  secretSfx() {
+    // Special chime for discovering 綿書閣
+    [783.99, 987.77, 1174.66].forEach((f, i) => this.note(f, 0.7, 'sine', 0.09, i*.15));
+  },
+};
+
+/* ═══════════════════════════════════════════════════════
+   HAPTIC
+   ═══════════════════════════════════════════════════════ */
+function haptic(pattern = [10]) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+/* ═══════════════════════════════════════════════════════
+   GAME DATA
+   ═══════════════════════════════════════════════════════ */
+const SIGILS = {
+  '姊':{ baseBuoyancy:3, element:'連結·庇護', abilityName:'姊之羽翼', abilityDesc:'共享浮力+2', ability:'share',   color:'#e88088', bg:'rgba(232,128,136,.14)' },
+  '書':{ baseBuoyancy:4, element:'知識·記憶', abilityName:'書頁之翼', abilityDesc:'取回沉澱卡', ability:'recall',  color:'#8090e0', bg:'rgba(128,144,224,.14)' },
+  '苦':{ baseBuoyancy:2, element:'受難·轉化', abilityName:'苦中浮生', abilityDesc:'失敗次數×1', ability:'suffer',  color:'#9878e0', bg:'rgba(152,120,224,.14)' },
+  '情':{ baseBuoyancy:3, element:'情感·共鳴', abilityName:'情絲引力', abilityDesc:'重力-1',    ability:'empathy', color:'#e0b070', bg:'rgba(224,176,112,.14)' },
+  '夢':{ baseBuoyancy:3, element:'夢境·跨越', abilityName:'夢中無重力',abilityDesc:'夜間+2',    ability:'dream',   color:'#78c8a0', bg:'rgba(120,200,160,.14)' },
+};
+
+const ROLES = [
+  { id:'scribe',      icon:'✍️', name:'書紋師', en:'The Scribe',
+    desc:'以文字為翼，以記憶為根。你比任何人更了解女書的秘密力量。',
+    passive:'「書」成功後，額外從沉澱堆取回一張卡。',
+    hand:['書','書','書','夢','苦','情','姊'] },
+  { id:'embroiderer', icon:'🧵', name:'刺繡師', en:'The Embroiderer',
+    desc:'針線是你的語言，絲線是你的力量。你編織著姊妹間看不見的連結。',
+    passive:'「姊」的共享浮力從+2提升至+3。',
+    hand:['姊','姊','情','情','書','夢','苦'] },
+  { id:'courier',     icon:'🕊️', name:'傳信人', en:'The Courier',
+    desc:'穿越帝國的陰影，在夢境的邊界遊走。你傳遞著不能被重力壓垮的訊息。',
+    passive:'夜間場景所有符號浮力+1。',
+    hand:['夢','夢','夢','苦','苦','姊','情'] },
+];
+
+const MAP_NODES = {
+  '染坊':{ x:.50, y:.86, gravity:2, unlocked:true,  visited:false, stitched:false, en:'Dye House' },
+  '市集':{ x:.50, y:.57, gravity:3, unlocked:false, visited:false, stitched:false, en:'Market Sq.' },
+  '書塾':{ x:.80, y:.33, gravity:3, unlocked:false, visited:false, stitched:false, en:'Study Hall' },
+  '內院':{ x:.20, y:.33, gravity:4, unlocked:false, visited:false, stitched:false, en:'Inner Court' },
+  '綿書閣':{ x:.76, y:.18, gravity:2, unlocked:false, visited:false, stitched:false, en:'Hidden Archive', secret:true },
+  '密室':{ x:.50, y:.08, gravity:5, unlocked:false, visited:false, stitched:false, en:'Secret Chamber' },
+};
+
+const EDGES = [
+  ['染坊','市集'],
+  ['市集','書塾'],
+  ['市集','內院'],
+  ['書塾','密室'],
+  ['內院','密室'],
+  ['書塾','綿書閣'],   // secret path
+  ['綿書閣','密室'],   // extra thread to final
+];
+
+const SCENES = {
+  '染坊':{
+    id:'染坊', title:'竹紙上的重量', isNight:false, gravity:2,
+    narr:`黄昏的血色光芒染透整個染坊，帛布在微風中搖曳如倦鳥的翅膀。玉蘭悄悄將一批珍貴的女書殘簡藏入了染缸底部——然而，帝國稽查隊長的靴聲正由遠及近，像一枚枚沉重的釘子釘進石板地。\n\n重力在此刻變得真實而壓迫，按壓著你的肩膀。你必須在她們到來之前，讓一切看起來平靜。`,
+    reward:'染坊已繡入符號，重力永遠輕了一些。',
+    choices:[
+      { text:'以「書」符號將女書字形融入帛布紋路，讓殘簡化為普通花樣', sigil:'書', goal:2,
+        ok:`你將女書的字形巧妙融入了染布的紋路之中。稽查隊長的眼睛掃過那塊布料，停頓了一瞬——然後移開了。他看見的，只是美麗的織紋。重力鬆了一口氣，帛布微微飄起，像是在歡慶。`,
+        fail:`你的手微微顫抖，符號寫得不夠完整，色料暈開了，露出了不該出現的稜角。稽查員皺起眉頭，向那塊布料走近——` },
+      { text:'以「情」符號感知稽查隊長的猶豫，喚起他對家中女眷的記憶', sigil:'情', goal:2,
+        ok:`你閉上眼，感受空氣中他的情緒——那裡有一絲猶豫，一絲遙遠的溫柔。你讓那絲溫柔擴散開來，像墨水暈染在水中。他的目光變得遙遠，揮了揮手：「沒問題，走吧。」`,
+        fail:`他的心太硬，或者太忙。情緒的觸鬚在鐵甲表面滑落，你什麼都感知不到——` },
+      { text:'以「苦」符號以己身為誘餌，讓稽查隊的注意力轉移到你身上', sigil:'苦', goal:3,
+        ok:`你大步走向稽查隊，佯裝是個笨手笨腳的布女工，絆倒在他們面前，布疋散落一地。混亂之中，玉蘭悄悄將殘簡移走了。苦澀如鹽，但它使重要的東西得以浮起。`,
+        fail:`你的表演不夠完整。一個士兵的眼神始終朝著染缸的方向——` },
+    ]
+  },
+  '市集':{
+    id:'市集', title:'絲線的密語', isNight:false, gravity:3,
+    narr:`市集的喧囂是一種偽裝的沉默。攤販的叫賣聲、孩童的笑聲、銅板的碰撞聲，一層一層疊加，掩蓋著另一種聲音的流動。\n\n你需要在這裡和三個不同的姊妹接頭，交換女書秘密組織的下一步計畫——但帝國密探無處不在，偽裝成購物的路人，混在人群之中。`,
+    reward:'市集中的絲線已然編織，秘密在人群中流動如水。',
+    choices:[
+      { text:'以「姊」符號在布料交易中傳遞暗語，讓姊妹們識別彼此', sigil:'姊', goal:3,
+        ok:`你撫過布料的紋路，拇指沿著特定的女書字形劃過——這是暗語。三個陌生的女人，在人群中悄悄與你對上了眼神。訊息，在重力的縫隙中完成了交換。`,
+        fail:`你的手勢稍有遲疑，節奏不對了。密探似乎察覺到了什麼——` },
+      { text:'以「夢」符號進入市集的夢境層，讓自己在人群中如霧如輕', sigil:'夢', goal:3,
+        ok:`你稍稍閉目，讓意識沉入市集的夢境層。在那裡，密探變成了重複移動的影子，模式一眼看穿。你像水一樣從它們之間流過，完成了所有接頭。`,
+        fail:`夢境層太薄，現實的噪音將你拉了回來——` },
+      { text:'以「情」符號感知密探情緒，精確預測他們的移動路徑', sigil:'情', goal:3,
+        ok:`你感知到密探那種特有的焦慮——裝作漫不經心，但眼神有方向。你避開他們，像蝴蝶繞過石頭，輕巧而優美，完成了每一次接觸。`,
+        fail:`密探的情緒太平靜，像一塊石頭，無從讀取，也無從預測——` },
+    ]
+  },
+  '書塾':{
+    id:'書塾', title:'禁字的童謠', isNight:false, gravity:3,
+    narr:`書塾的孩子們坐得筆直，背誦著帝國核准的詩篇。然而你發現了牆壁縫隙裡的東西——一位被流放的老師在臨走前，將最後的女書知識藏在了這裡。\n\n你需要把這些知識傳遞下去，讓孩子們記住，在不被任何人發現的情況下。`,
+    reward:'書塾的知識如今活在孩子們的夢裡，永不消逝。',
+    choices:[
+      { text:'以「書」符號將女書融入孩子們的聽故事時間，用聲音傳遞文字', sigil:'書', goal:3,
+        ok:`你以說故事的姿態開口，看似是在講帝國民間傳說。然而在某些字的停頓、某些音節的重音裡，女書的意義悄悄流入孩子們的記憶。他們聽得津津有味，渾然不知接受了一場禁忌的教育。`,
+        fail:`一個孩子大聲重複了其中一個音，剛好被巡視的教官聽見了——` },
+      { text:'以「情」符號和孩子們建立情感連結，讓他們用心記住，而非用腦', sigil:'情', goal:3,
+        ok:`你看著每一個孩子的眼睛，讓那份溫柔而堅定的情感流動。他們不懂女書是什麼，但他們記住了那個姐姐的笑容，記住了她教的奇怪形狀——那就足夠了。記憶，是最輕盈的容器。`,
+        fail:`一個孩子緊張起來，眼神往教官的方向瞄去——` },
+      { text:'以「夢」符號將女書帶入孩子們的午睡夢境，讓文字在意識深處留存', sigil:'夢', goal:3,
+        ok:`你輕輕吹滅書塾的燈，趁孩子們午睡之際，讓女書的符號以夢的形式流入他們的意識。當他們醒來，不記得看見了什麼，只覺得有什麼東西深深地留了下來，像是一個很遠的家。`,
+        fail:`夢境的流動被某種沉重的恐懼打斷——` },
+    ]
+  },
+  '內院':{
+    id:'內院', title:'重力的內殿', isNight:true, gravity:4,
+    narr:`帝國官員徐鐵心的內院是帝國重力最濃厚的地方。空氣在這裡都顯得更重，聲音傳播得更慢，彷彿每一個字說出口都要付出代價。\n\n你得知，被沒收的女書典籍就鎖在他書房的紅木箱裡——那是三代女書師嘔心瀝血的心血結晶，不能讓它們在此腐爛消亡。今夜是唯一的機會。`,
+    reward:'內院的壓迫已被穿透，典籍歸還，歷史得以延續。',
+    choices:[
+      { text:'以「夢」符號在夜間潛入夢境層，穿過守衛的感知盲區', sigil:'夢', goal:4,
+        ok:`夜色深沉，你沉入夢境層，意識在兩個世界的邊緣行走。守衛的感知在夢境層中化為波紋，你看得見它們，便能避開它們。你取回了紅木箱，在夢境邊緣的寂靜裡，翻身離去。`,
+        fail:`夢境層在這裡特別薄，帝國的重力壓迫著夢的邊界——你突然「著陸」回現實，就在一個守衛身旁——` },
+      { text:'以「姊」符號讓玉蘭作為引誘，兩人配合在守衛轉身之際取得典籍', sigil:'姊', goal:4,
+        ok:`你和玉蘭的配合如一首默契的曲子，不需要言語。她在東邊製造了聲響，你在西邊如羽毛一樣落地。典籍在你手中，重量出乎意料地輕——也許它一直在等待被解放。`,
+        fail:`時機沒有對上，你和玉蘭的配合之間有一個呼吸的落差——` },
+      { text:'以「苦」符號承受重力，以身體的重量對抗帝國的重量，硬闖書房', sigil:'苦', goal:5,
+        ok:`你沒有技巧，沒有詭計，你只是走進去了。每一步都像在推開一堵看不見的牆。但你走進去了。你取回了典籍，身上帶著幾道傷，但你走出來了。苦，最後轉化成了光。`,
+        fail:`帝國的重力在這裡壓得太死了，你的身體在沉重裡幾乎喘不過氣——` },
+    ]
+  },
+  '綿書閣':{
+    id:'綿書閣', title:'藏書的星台', isNight:true, gravity:2,
+    narr:`廢棄的星象台，在荒草和月光之間，藏著一個帝國從未知曉的秘密。\n\n幾代的女書師在這裡保存了最完整的典籍，在星空下默默傳承。她們以為帝國永遠不會找到這裡——因為它不在任何地圖上，只活在某幾個人的記憶裡。\n\n現在，你也成為了其中一個人。`,
+    reward:'綿書閣的星光已與你的符號共鳴，《失重之歌》的旋律變得更加完整。',
+    choices:[
+      { text:'以「書」符號將所有典籍抄錄記憶，讓知識成為不被奪走的浮力', sigil:'書', goal:2,
+        ok:`你端坐在星台中央，將女書典籍一頁頁讀入記憶。文字的重量化為另一種輕盈，你感覺自己與所有曾寫下這些文字的手、所有曾在暗夜苦讀的眼睛，連結在了一起。知識，是最不怕重力的東西。`,
+        fail:`文字太多，夜太短，而重力在暗處默默地等待錯誤——` },
+      { text:'以「夢」符號讓自己與歷代女書師共鳴，接收她們留下的意念', sigil:'夢', goal:2,
+        ok:`你閉上眼，讓夢境在星台的中心打開。一個接一個的身影浮現——她們各有不同的面孔，卻持有相同的筆。她們把手中那枚最重要的符號，一一交給你。你接住了它們，像接住從高空落下的光。`,
+        fail:`歷代的意念太過龐大，夢境在沉重的時間面前潰散——` },
+      { text:'以「姊」符號在星台上為所有隱名的姊妹立下誓言，讓連結永久刻入地圖', sigil:'姊', goal:2,
+        ok:`你站在星台的最高處，對著夜空說出她們的名字——那些不在任何帝國文書上的名字，她們只存在於彼此心中。你說出的每一個音節，都成為了一條從這裡出發的絲線，向四面八方延伸，細如月光，強如鐵鏈。`,
+        fail:`名字太多，你的聲音在夜風裡消散——` },
+    ]
+  },
+  '密室':{
+    id:'密室', title:'失重之歌', isNight:true, gravity:5,
+    narr:`你終於找到了它——那個帝國從未知曉的地方，三代女書師用一生守護的密室。牆壁上密密麻麻地繡滿了女書符號，在燭光下微微發光，彷彿整個空間都懸浮在重力之外。\n\n老祖師——最後一位知道完整女書咒語的人——正倚著牆，等待著你的到來。她說：「把你從旅途中帶來的一切，唱出來吧。」\n\n這是最後的試煉。`,
+    reward:'《失重之歌》已然唱響，帝國的重力法則裂開了一道縫。',
+    choices:[
+      { text:'讓所有符號共鳴，唱出《失重之歌》', sigil:'ALL', goal:'thread',
+        ok:`你閉上眼，讓旅途中積累的所有浮力一起共鳴——每一個相識的面孔，每一條繡成的絲線，每一次選擇留下的光。聲音從你的喉嚨升起，卻不只是聲音——它是重量，是輕，是她們，是你，是女書。\n\n密室的牆壁開始發光，符號一個接一個地飛升，如螢火，如星群，如她們曾寫下的一切輕盈的事物。\n\n帝國的重力，在這一刻，失效了。`,
+        fail:`你試圖開口，但聲音在喉嚨裡結成了石頭——連結還不夠緊密，浮力還不充盈。老祖師輕聲說：「再去，再連，再回來。」` },
+    ]
+  }
+};
+
+/* ═══════════════════════════════════════════════════════
+   GAME STATE
+   ═══════════════════════════════════════════════════════ */
+let G = {
+  screen:'title', role:null,
+  hand:[], deck:[], sediment:[],
+  currentNode:null, currentScene:null, currentChallenge:null,
+  selectedCards:[], lastResult:null,
+  visitedNodes:new Set(), stitchedNodes:{},
+  threadStrengths:{}, threadCount:0,
+  totalFailures:0, ending:null,
+  flags:{ discoveredSecret:false },
+};
+
+/* ═══════════════════════════════════════════════════════
+   GAME LOGIC
+   ═══════════════════════════════════════════════════════ */
+function edgeKey(a,b){ return [a,b].sort().join('--'); }
+function threadOf(a,b){ return G.threadStrengths[edgeKey(a,b)]||0; }
+
+function addThread(a,b){
+  const k = edgeKey(a,b);
+  G.threadStrengths[k] = Math.min((G.threadStrengths[k]||0)+1, 3);
+  G.threadCount = Object.values(G.threadStrengths).reduce((s,v)=>s+v, 0);
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+function drawCards(n){
+  for(let i=0;i<n;i++){
+    if(G.deck.length===0){
+      if(!G.sediment.length) break;
+      G.deck=[...G.sediment]; G.sediment=[];
+      shuffle(G.deck);
+    }
+    if(G.deck.length) G.hand.push(G.deck.pop());
+  }
+}
+
+function finalGravity(){
+  return Math.max(2, 5 - Math.floor(G.threadCount / 2));
+}
+
+function getEnding(){
+  const tc = G.threadCount;
+  const hasSecret = !!G.stitchedNodes['綿書閣'];
+  if (tc >= 6 && hasSecret) return 'starweave';
+  if (tc >= 4)              return 'songrise';
+  return 'lightfeather';
+}
+
+function computeBuoyancy(){
+  let b=0, gRed=0;
+  const isNight  = G.currentScene?.isNight;
+  const isCourier = G.role==='courier';
+  const isEmb     = G.role==='embroiderer';
+  for(const idx of G.selectedCards){
+    const sig = G.hand[idx];
+    const d   = SIGILS[sig];
+    let val   = d.baseBuoyancy;
+    if(isCourier && isNight) val += 1;
+    if(d.ability==='suffer')  val += Math.min(G.totalFailures, 3);
+    if(d.ability==='share')   val += (isEmb ? 3 : 2);
+    if(d.ability==='empathy') gRed += 1;
+    if(d.ability==='dream' && isNight) val += 2;
+    b += val;
+  }
+  return { b, gRed };
+}
+
+function resolveChallenge(){
+  const { b, gRed } = computeBuoyancy();
+  const ch    = G.currentChallenge;
+  const scene = G.currentScene;
+
+  let gravity = ch.goal === 'thread' ? finalGravity() : ch.goal;
+  gravity = Math.max(0, gravity - gRed);
+
+  const success = b >= gravity;
+  const usedSigils = G.selectedCards.map(i => G.hand[i]);
+  const hasBook = usedSigils.includes('書');
+
+  G.hand    = G.hand.filter((_,i) => !G.selectedCards.includes(i));
+  G.sediment.push(...usedSigils);
+  G.selectedCards = [];
+
+  if(success){
+    drawCards(1);
+    if(hasBook && G.role === 'scribe' && G.sediment.length){
+      G.hand.push(G.sediment.pop());
+    }
+
+    G.stitchedNodes[scene.id] = true;
+    MAP_NODES[scene.id].visited  = true;
+    MAP_NODES[scene.id].stitched = true;
+    G.visitedNodes.add(scene.id);
+
+    // Unlock adjacent nodes
+    for(const [a,bN] of EDGES){
+      if(a === scene.id && MAP_NODES[bN]) MAP_NODES[bN].unlocked = true;
+      if(bN === scene.id && MAP_NODES[a]) MAP_NODES[a].unlocked  = true;
+    }
+    // 綿書閣 special: only unlocks when 書塾 is stitched
+    if(scene.id === '書塾'){
+      MAP_NODES['綿書閣'].unlocked = true;
+      if(!G.flags.discoveredSecret){ G.flags.discoveredSecret = true; audio.secretSfx(); }
+    }
+
+    // Add threads to already-visited adjacent nodes
+    let connectedTo = [];
+    for(const [a,bN] of EDGES){
+      if(a === scene.id && G.visitedNodes.has(bN)){ addThread(a,bN); connectedTo.push(bN); }
+      if(bN === scene.id && G.visitedNodes.has(a)){ addThread(bN,scene.id); connectedTo.push(a); }
+    }
+    if(connectedTo.length) { audio.threadSfx(); haptic([12,40,12]); }
+
+    audio.successSfx(); haptic([15,50,15]);
+    G.lastResult = { success:true, b, gravity, narr:ch.ok, scene, connectedTo };
+
+    if(scene.id === '密室'){
+      G.ending  = getEnding();
+      G.screen  = 'victory';
+      setTimeout(() => audio.victorySfx(), 300);
+      haptic([50,50,50,50,120]);
+      render(); return;
+    }
+  } else {
+    G.totalFailures++;
+    audio.failureSfx(); haptic([180]);
+    G.lastResult = { success:false, b, gravity, narr:ch.fail };
+  }
+
+  G.screen = 'resolution';
+  render();
+}
+
+/* ═══════════════════════════════════════════════════════
+   PARTICLE CANVAS
+   ═══════════════════════════════════════════════════════ */
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx    = bgCanvas.getContext('2d');
+let   pts      = [];
+
+function resizeBg(){
+  bgCanvas.width  = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+}
+
+function makeParticle(){
+  const chars  = ['姊','書','苦','情','夢','女','書','月','花','✦'];
+  const colors = ['#e88088','#8090e0','#9878e0','#e0b070','#78c8a0','#c8a060'];
+  const isChar = Math.random() < .28;
+  return{
+    x: Math.random()*bgCanvas.width, y: bgCanvas.height+20,
+    char:  isChar ? chars[Math.floor(Math.random()*chars.length)] : null,
+    size:  isChar ? 0 : Math.random()*2+.5,
+    fSize: Math.random()*14+9,
+    opa:   Math.random()*.35+.04,
+    speed: Math.random()*.7+.18,
+    drift: (Math.random()-.5)*.4,
+    color: colors[Math.floor(Math.random()*colors.length)],
+  };
+}
+
+function animBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  if(pts.length<45 && Math.random()<.09) pts.push(makeParticle());
+  pts = pts.filter(p=>p.y>-40);
+  for(const p of pts){
+    p.y -= p.speed; p.x += p.drift; p.opa *= .9997;
+    bgCtx.save(); bgCtx.globalAlpha = p.opa; bgCtx.fillStyle = p.color;
+    if(p.char){
+      bgCtx.font = `${p.fSize}px 'Noto Serif SC',serif`;
+      bgCtx.fillText(p.char, p.x, p.y);
+    } else {
+      bgCtx.beginPath(); bgCtx.arc(p.x,p.y,p.size,0,Math.PI*2); bgCtx.fill();
+    }
+    bgCtx.restore();
+  }
+  requestAnimationFrame(animBg);
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAP CANVAS
+   ═══════════════════════════════════════════════════════ */
+function drawMap(){
+  const wrap = document.getElementById('map-wrap');
+  const mc   = document.getElementById('map-canvas');
+  if(!wrap||!mc) return;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  mc.width = W; mc.height = H;
+  const cx = mc.getContext('2d');
+  cx.clearRect(0,0,W,H);
+
+  /* ── Edges ── */
+  for(const [a,b] of EDGES){
+    const na = MAP_NODES[a], nb = MAP_NODES[b];
+    if(!na||!nb) continue;
+    // Hide secret edges until 綿書閣 is unlocked
+    if((a==='綿書閣'||b==='綿書閣') && !MAP_NODES['綿書閣'].unlocked) continue;
+    const str = threadOf(a,b);
+    const ax=na.x*W, ay=na.y*H, bx=nb.x*W, by=nb.y*H;
+    cx.save(); cx.beginPath(); cx.moveTo(ax,ay); cx.lineTo(bx,by);
+    if(str===0){ cx.strokeStyle='rgba(61,26,56,.65)'; cx.lineWidth=1;   cx.setLineDash([4,6]); }
+    else if(str===1){ cx.strokeStyle='rgba(232,128,154,.80)'; cx.lineWidth=2;   cx.setLineDash([]); }
+    else if(str===2){ cx.strokeStyle='rgba(200,160,96,.90)';  cx.lineWidth=3.5; cx.setLineDash([]); }
+    else {
+      cx.strokeStyle='rgba(120,200,160,1)'; cx.lineWidth=4.5; cx.setLineDash([]);
+      cx.shadowColor='rgba(120,200,160,.5)'; cx.shadowBlur=10;
+    }
+    cx.stroke(); cx.restore();
+  }
+
+  /* ── Nodes ── */
+  for(const [id,n] of Object.entries(MAP_NODES)){
+    if(id==='綿書閣' && !n.unlocked) continue; // hidden until unlocked
+    const nx=n.x*W, ny=n.y*H;
+    const locked = !n.unlocked;
+    const isCur  = G.currentNode===id;
+    const r      = isCur ? 23 : 17;
+    const isSecret = n.secret;
+
+    cx.save(); cx.beginPath(); cx.arc(nx,ny,r,0,Math.PI*2);
+    if(locked){
+      cx.strokeStyle='rgba(61,26,56,.5)'; cx.fillStyle='rgba(8,4,8,.88)';
+    } else if(n.stitched){
+      cx.strokeStyle = isSecret ? 'rgba(200,160,96,.95)' : 'rgba(120,200,160,.95)';
+      cx.fillStyle   = isSecret ? 'rgba(25,18,4,.92)'    : 'rgba(8,25,16,.92)';
+      cx.shadowColor = isSecret ? 'rgba(200,160,96,.4)'  : 'rgba(120,200,160,.4)';
+      cx.shadowBlur  = 14;
+    } else if(n.visited){
+      cx.strokeStyle = isSecret ? 'rgba(200,160,96,.75)' : 'rgba(200,160,96,.8)';
+      cx.fillStyle   = 'rgba(25,16,8,.9)';
+    } else {
+      cx.strokeStyle = isSecret ? 'rgba(200,160,96,.6)' : 'rgba(232,128,154,.75)';
+      cx.fillStyle   = 'rgba(24,12,22,.9)';
+    }
+    cx.lineWidth = isCur ? 2.5 : 1.5;
+    cx.fill(); cx.stroke(); cx.restore();
+
+    /* label */
+    cx.save();
+    cx.fillStyle = locked
+      ? 'rgba(168,144,128,.3)'
+      : n.stitched
+        ? (isSecret ? 'rgba(200,160,96,1)' : 'rgba(120,200,160,1)')
+        : 'rgba(240,232,216,.92)';
+    cx.font = `${locked?11:13}px 'Noto Serif SC',serif`;
+    cx.textAlign='center'; cx.textBaseline='middle';
+    cx.fillText(id==='綿書閣'?'綿書閣':id, nx, ny); cx.restore();
+
+    /* sub-label */
+    if(!locked){
+      const sub = n.stitched ? '✓' : `⛓${n.gravity}`;
+      cx.save(); cx.font='9px sans-serif'; cx.textAlign='center';
+      cx.fillStyle = n.stitched
+        ? (isSecret?'rgba(200,160,96,.85)':'rgba(120,200,160,.85)')
+        : 'rgba(232,128,154,.7)';
+      cx.fillText(sub, nx, ny+26); cx.restore();
+    }
+    /* ✦ marker for secret node */
+    if(isSecret && !n.stitched && n.unlocked){
+      cx.save(); cx.font='10px sans-serif'; cx.textAlign='center';
+      cx.fillStyle='rgba(200,160,96,.7)';
+      cx.fillText('✦', nx, ny-28); cx.restore();
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   RENDER HELPERS
+   ═══════════════════════════════════════════════════════ */
+function q(s){ return document.querySelector(s); }
+
+function sigilHTML(sig, idx, selected){
+  const d = SIGILS[sig];
+  const pips = Array(d.baseBuoyancy).fill(`<span class="pip" style="background:${d.color}"></span>`).join('');
+  let bonus = '';
+  if(d.ability==='suffer'){
+    const bx = Math.min(G.totalFailures,3);
+    if(bx>0) bonus = `<span class="card-bonus" style="color:${d.color}">+${bx}</span>`;
+  }
+  return `<div class="sigil-card${selected?' selected':''}" data-idx="${idx}"
+    style="border-color:${selected?'#c8a060':d.color+'2a'};background:${d.bg}">
+    <div class="card-glyph" style="color:${d.color}">${sig}</div>
+    <div class="card-elem"  style="color:${d.color}">${d.element}</div>
+    <div class="card-pips"  style="color:${d.color}">${pips}${bonus}</div>
+    <div class="card-note">${d.abilityName}</div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RENDER SCREENS
+   ═══════════════════════════════════════════════════════ */
+function render(){
+  const app = document.getElementById('app');
+  const screens = {
+    title:renderTitle, roleSelect:renderRoleSelect,
+    map:renderMap_, scene:renderScene, cardPlay:renderCardPlay,
+    resolution:renderResolution, victory:renderVictory, defeat:renderDefeat,
+  };
+  app.innerHTML = (screens[G.screen] || renderTitle)();
+  bindEvents();
+  if(G.screen==='map') setTimeout(drawMap, 40);
+}
+
+/* ── Title ── */
+function renderTitle(){
+  return `<div id="title-screen" class="screen fade">
+    <div class="title-bg-char" style="left:50%;top:50%">女书</div>
+    <div class="title-wrap">
+      <div class="t-zh">女書：失重之歌</div>
+      <div class="t-en">Nüshu : Song of Weightlessness</div>
+      <div class="t-divider"></div>
+      <div class="t-quote">「她們的字，是羽毛，是水，是光。<br>帝國的重力壓不彎它們，<br>因為它們從來不屬於地面。」</div>
+      <button class="btn btn-rose" id="btn-start"><span>開始遊戲</span></button>
+      <div style="margin-top:13px;font-size:11px;color:rgba(168,144,128,.4);letter-spacing:.1em">
+        Antigravity TRPG · 支援手機與電腦 · 可加入主畫面
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── Role Select ── */
+function renderRoleSelect(){
+  const cards = ROLES.map(r=>`
+    <div class="role-card" data-role="${r.id}">
+      <span class="rc-icon">${r.icon}</span>
+      <div class="rc-name">${r.name}</div>
+      <div class="rc-en">${r.en}</div>
+      <div class="rc-desc">${r.desc}</div>
+      <div class="rc-pass">✦ ${r.passive}</div>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:6px">起始手牌（7張）：</div>
+      <div class="rc-hand">
+        ${r.hand.map(s=>`<div class="mini-chip" style="background:${SIGILS[s].bg};color:${SIGILS[s].color};border-color:${SIGILS[s].color}40">${s}</div>`).join('')}
+      </div>
+    </div>`).join('');
+  return `<div class="screen fade">
+    <div class="sec-title">選擇你的身份</div>
+    <div class="sec-sub">Choose your role in the Weightless Sisterhood</div>
+    <div class="roles-grid">${cards}</div>
+  </div>`;
+}
+
+/* ── Map ── */
+function renderMap_(){
+  const sc = Object.keys(G.stitchedNodes).length;
+  let hint = '';
+  if(!G.stitchedNodes['密室']){
+    if(sc < 3)
+      hint = `完成至少 3 個場景後，才能進入「密室」。（${sc}/3）`;
+    else if(MAP_NODES['綿書閣'].unlocked && !G.stitchedNodes['綿書閣'])
+      hint = `✦ 發現了隱藏節點「綿書閣」！前往可解鎖最高結局。`;
+    else
+      hint = `密室已解鎖——前往完成最終試煉。（絲線：${G.threadCount}）`;
+  }
+  return `<div id="map-screen" class="screen fade" style="gap:0;padding:14px 14px 18px;">
+    <div class="sec-title" style="margin-bottom:4px">刺繡地圖</div>
+    <div class="sec-sub" style="margin-bottom:9px">點擊節點進入場景</div>
+    <div class="map-stats">
+      <div class="stat-item" style="display:flex;gap:5px;align-items:center">手牌 <span class="stat-val" style="color:var(--jade)">${G.hand.length}</span></div>
+      <div class="stat-item" style="display:flex;gap:5px;align-items:center">絲線 <span class="stat-val" style="color:var(--amber)">${G.threadCount}</span></div>
+      <div class="stat-item" style="display:flex;gap:5px;align-items:center">失敗 <span class="stat-val" style="color:var(--rose)">${G.totalFailures}</span></div>
+      <div style="color:var(--gold)">${ROLES.find(r=>r.id===G.role)?.name||''}</div>
+    </div>
+    <div class="map-wrap" id="map-wrap"><canvas id="map-canvas"></canvas></div>
+    <div class="map-legend">
+      <div class="leg"><div class="leg-dot" style="background:rgba(61,26,56,.9)"></div>未解鎖</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--rose)"></div>可前往</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--gold)"></div>已訪問</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--jade)"></div>已繡入</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--gold);box-shadow:0 0 6px var(--gold)"></div>秘密</div>
+    </div>
+    ${hint ? `<div class="map-hint">${hint}</div>` : ''}
+  </div>`;
+}
+
+/* ── Scene ── */
+function renderScene(){
+  const s = G.currentScene; if(!s) return renderMap_();
+  const pips = Array(s.gravity).fill('<div class="grav-pip"></div>').join('');
+  const choices = s.choices.map((c,i)=>{
+    const isFinal = c.sigil==='ALL';
+    const sd = isFinal ? null : SIGILS[c.sigil];
+    const gd = c.goal==='thread' ? `≈${finalGravity()}` : c.goal;
+    return `<button class="choice" data-choice="${i}">
+      <div class="choice-tag" style="${sd?`background:${sd.bg};color:${sd.color}`:'background:rgba(200,160,96,.14);color:var(--gold)'}">
+        ${isFinal?'✦':c.sigil}
+      </div>
+      <div class="choice-body">
+        <div class="choice-action">${c.text}</div>
+        <div class="choice-need">${sd?`需要：${c.sigil} · 浮力目標：${c.goal}`:'符號共鳴，浮力目標依絲線而定'}</div>
+      </div>
+      <div class="choice-g">⛓ ${gd}</div>
+    </button>`;
+  }).join('');
+  return `<div id="scene-screen" class="screen${s.isNight?' night':''} fade" style="gap:0;padding-top:15px;">
+    <div class="scene-hdr" style="max-width:580px;width:100%">
+      <div class="scene-loc">
+        <div class="sloc-name">${s.id} · ${s.title}</div>
+        <div class="sloc-sub">${s.isNight?'🌙 夜間（夢+2）':'☀️ 日間'}</div>
+      </div>
+      <div class="grav-meter"><div class="grav-lbl">重力</div><div class="grav-pips">${pips}</div></div>
+    </div>
+    <div class="scene-narr" style="max-width:580px">${s.narr.replace(/\n/g,'<br>')}</div>
+    <div class="choices-wrap" style="max-width:580px">
+      <div class="choices-title">— 選擇你的行動 —</div>${choices}
+    </div>
+    <div class="scene-footer"><button class="btn btn-dim" id="btn-back-map"><span>← 返回地圖</span></button></div>
+  </div>`;
+}
+
+/* ── Card Play ── */
+function renderCardPlay(){
+  const {b, gRed} = computeBuoyancy();
+  const ch = G.currentChallenge, sc = G.currentScene;
+  let gravity = ch.goal==='thread' ? finalGravity() : ch.goal;
+  const effG = Math.max(0, gravity - gRed);
+  const winning = b >= effG;
+
+  const handHTML = G.hand.length
+    ? G.hand.map((s,i) => sigilHTML(s,i,G.selectedCards.includes(i))).join('')
+    : `<div style="color:var(--dim);font-size:13px;text-align:center;padding:18px;grid-column:1/-1;font-style:italic">手牌已空，返回地圖後系統自動補充</div>`;
+
+  const abilSet = new Set(G.hand.map(s=>SIGILS[s].ability));
+  const chips = [...abilSet].map(ab=>{
+    const key = Object.keys(SIGILS).find(k=>SIGILS[k].ability===ab);
+    const d = SIGILS[key];
+    return `<div class="ability-tag" style="border-color:${d.color};color:${d.color}">${d.abilityName}：${d.abilityDesc}</div>`;
+  }).join('');
+
+  return `<div id="cardplay-screen" class="screen fade" style="gap:0;">
+    <div class="cp-header">
+      <div class="cp-title">${sc.id} · ${ch.text.slice(0,18)}…</div>
+      <div class="bvg">
+        <div class="bvg-b${winning?' winning':''}">${b}</div>
+        <div class="bvg-sep">浮力 vs 重力</div>
+        <div class="bvg-g">${effG}</div>
+      </div>
+    </div>
+    <div class="cp-challenge">
+      <div class="ch-box">
+        🎯 <strong>${ch.text}</strong><br>
+        <span style="font-size:11px">目標：${effG}${gRed>0?`（情符降低${gRed}點）`:''}${sc.isNight&&G.hand.some(s=>SIGILS[s].ability==='dream')?'　夢符夜間+2':''}${ch.goal==='thread'?`　絲線點${G.threadCount}→重力${effG}`:''}</span>
+      </div>
+      <div class="ability-tags">${chips}</div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--dim);padding:2px 0 5px;letter-spacing:.1em">
+      點擊選擇符號卡 · 已選 <span style="color:var(--jade)">${G.selectedCards.length}</span> 張
+    </div>
+    <div class="hand-area"><div class="hand-grid">${handHTML}</div></div>
+    <div class="sediment-bar">沉澱堆 ${G.sediment.length} 張 ｜ 牌庫 ${G.deck.length} 張</div>
+    <div class="cp-footer">
+      <button class="btn btn-dim" id="btn-back-scene"><span>← 返回</span></button>
+      <button class="btn-resolve" id="btn-resolve" ${!G.selectedCards.length?'disabled':''}>
+        <span>${!G.selectedCards.length?'請選擇符號卡':`施展符力（浮力 ${b}）`}</span>
+      </button>
+    </div>
+  </div>`;
+}
+
+/* ── Resolution ── */
+function renderResolution(){
+  const r = G.lastResult; if(!r) return renderMap_();
+  const ok = r.success;
+  let threadLine = '';
+  if(ok && r.connectedTo && r.connectedTo.length){
+    threadLine = `<div class="res-thread">
+      <span class="res-thread-icon">🧵</span>
+      連結：${r.scene.id} ↔ ${r.connectedTo.join('、')}（總計 ${G.threadCount} 點）
+    </div>`;
+  }
+  return `<div id="resolution-screen" class="screen fade">
+    <div class="res-emblem ${ok?'ok':'bad'}">${ok?'✦':'⛓'}</div>
+    <div class="res-type ${ok?'ok':'bad'}">${ok?'輕盈成功':'沉落失敗'}</div>
+    <div class="res-nums">
+      <div>浮力 <span class="big j">${r.b}</span></div>
+      <div style="color:var(--dim);font-size:13px">vs</div>
+      <div>重力 <span class="big r">${r.gravity}</span></div>
+    </div>
+    <div class="res-narr">${r.narr}</div>
+    ${ok ? `<div class="res-thread" style="background:rgba(120,200,160,.08);border-color:rgba(120,200,160,.3)">
+      <span class="res-thread-icon">✨</span>${r.scene?.reward||''}
+    </div>` : ''}
+    ${threadLine}
+    ${!ok ? `<div style="font-size:12px;color:var(--dim);text-align:center;font-style:italic">苦之浮力已累積至 +${Math.min(G.totalFailures,3)}，繼續前行。</div>` : ''}
+    <button class="btn ${ok?'btn-jade':'btn-rose'}" id="btn-continue" style="margin-top:6px">
+      <span>${ok?'繼續旅程 →':'再試一次 →'}</span>
+    </button>
+  </div>`;
+}
+
+/* ── Victory (3 endings) ── */
+function renderVictory(){
+  const ending = G.ending || 'lightfeather';
+  const ENDS = {
+    starweave:{
+      emoji:'✦', col:'var(--gold)',
+      title:'星織', en:'The Starweave',
+      poem:`你的歌聲織入了每一顆曾寫下女書的心。\n不只是這間密室，不只是這座城——\n那些連結，那些絲線，那些曾在黑暗中相認的眼神，\n共同構成了一個比帝國重力更古老的力場。\n\n她們說，從那一夜之後，\n每一個寫下女書的地方，\n都有了一道微微上揚的氣流。\n<br><br><strong style="color:var(--gold);font-size:1.1em">那是星星們記得的方向。</strong>`,
+      note:'「星織」結局 · 完整遊歷所有節點，並找到了隱藏的綿書閣。最高結局。',
+    },
+    songrise:{
+      emoji:'✧', col:'var(--jade)',
+      title:'失重之歌已然響起', en:'Song of Weightlessness',
+      poem:`密室的符號一個接一個地飛升，\n如螢火，如星群，\n如她們曾寫下的一切輕盈的事物。\n\n帝國的重力，在這一刻，失效了。\n\n女書沒有消失。它只是回到了它本來的地方——\n空氣之中，姊妹之間，\n<strong style="color:var(--jade)">比重力更古老的地方。</strong>`,
+      note:'「失重之歌」結局 · 完成了核心連結，歌聲已然升起。',
+    },
+    lightfeather:{
+      emoji:'❦', col:'var(--rose)',
+      title:'輕羽', en:'The Lightfeather',
+      poem:`歌聲升起了，然後又落下。\n像一根羽毛，在帝國的重力之下，\n飄了一會兒，然後回到了地面。\n\n但那一瞬的飄盪，\n被她們——所有的她們——\n記入了心底最輕的地方。\n<br><br><strong style="color:var(--rose)">那就夠了。這一次，那就夠了。</strong>`,
+      note:'「輕羽」結局 · 路途匆促，但歌聲留下了痕跡。嘗試連結更多節點可解鎖更高結局。',
+    },
+  };
+  const e = ENDS[ending];
+  return `<div id="victory-screen" class="screen end-screen fade"
+    style="background:radial-gradient(ellipse at center,#081a10 0%,#080408 70%);">
+    <div class="ending-float" style="color:${e.col}">${e.emoji}</div>
+    <div class="ending-title" style="color:${e.col}">${e.title}</div>
+    <div class="ending-sub">${e.en}</div>
+    <div class="divider-h" style="color:${e.col}"></div>
+    <div class="ending-poem">${e.poem.replace(/\n/g,'<br>')}</div>
+    <div class="ending-note">${e.note}</div>
+    <div class="ending-stats">
+      絲線：<span style="color:${e.col}">${G.threadCount}</span> 點　·　
+      節點：<span style="color:${e.col}">${G.visitedNodes.size}</span>　·　
+      失敗：<span style="color:var(--rose)">${G.totalFailures}</span>
+    </div>
+    <button class="btn ${ending==='starweave'?'btn-gold':ending==='songrise'?'btn-jade':'btn-rose'}" id="btn-restart">
+      <span>再唱一次 ↺</span>
+    </button>
+  </div>`;
+}
+
+/* ── Defeat ── */
+function renderDefeat(){
+  return `<div id="defeat-screen" class="screen end-screen fade"
+    style="background:radial-gradient(ellipse at center,#1a0408 0%,#080408 70%);">
+    <div class="ending-float" style="color:var(--rose)">⛓</div>
+    <div class="ending-title" style="color:var(--rose)">墜落</div>
+    <div class="ending-sub">Fallen Under Gravity</div>
+    <div class="ending-poem">重力贏了這一次。<br>但它從來贏不了所有的次數。<br><br>她們說：苦越深，浮力越大。<br><strong style="color:var(--rose)">再來一次。</strong></div>
+    <button class="btn btn-rose" id="btn-restart"><span>再次起飛 ↺</span></button>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EVENT BINDING
+   ═══════════════════════════════════════════════════════ */
+function bindEvents(){
+  /* Title */
+  q('#btn-start')?.addEventListener('click', ()=>{
+    audio.init(); audio.clickSfx(); haptic([10]);
+    G.screen='roleSelect'; render();
+  });
+
+  /* Role select */
+  document.querySelectorAll('.role-card').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      audio.init(); audio.clickSfx(); haptic([10]);
+      const role = ROLES.find(r=>r.id===el.dataset.role);
+      G.role=el.dataset.role;
+      G.hand=[...role.hand]; G.deck=[]; G.sediment=[];
+      G.visitedNodes=new Set(); G.stitchedNodes={};
+      G.threadStrengths={}; G.threadCount=0;
+      G.totalFailures=0; G.currentNode=null;
+      G.currentScene=null; G.currentChallenge=null;
+      G.selectedCards=[]; G.lastResult=null; G.ending=null;
+      G.flags={ discoveredSecret:false };
+      for(const n of Object.values(MAP_NODES)){
+        n.visited=false; n.stitched=false; n.unlocked=(n===MAP_NODES['染坊']);
+      }
+      MAP_NODES['染坊'].unlocked=true;
+      G.screen='map'; audio.mapSfx(); render();
+    });
+  });
+
+  /* Map canvas click/touch */
+  const mc = q('#map-canvas');
+  if(mc){
+    const handleMapTap = e => {
+      const rect=mc.getBoundingClientRect();
+      const sx=mc.width/rect.width, sy=mc.height/rect.height;
+      const cx=(e.clientX-rect.left)*sx, cy=(e.clientY-rect.top)*sy;
+      for(const [id,n] of Object.entries(MAP_NODES)){
+        if(!n.unlocked) continue;
+        if(id==='綿書閣'&&!n.unlocked) continue;
+        const nx=n.x*mc.width, ny=n.y*mc.height;
+        if(Math.hypot(cx-nx, cy-ny)<32){
+          audio.clickSfx(); haptic([8]);
+          if(id==='密室' && Object.keys(G.stitchedNodes).length<3){
+            alert(`進入密室需先完成至少 3 個場景。\n目前：${Object.keys(G.stitchedNodes).length}/3`);
+            return;
+          }
+          if(G.stitchedNodes[id] && id!=='密室'){
+            alert(`「${id}」已完成繡入！選擇其他地點繼續冒險。`); return;
+          }
+          G.currentNode=id; G.currentScene=SCENES[id];
+          if(G.hand.length<3) drawCards(3-G.hand.length);
+          G.screen='scene'; audio.sceneSfx(); render(); return;
+        }
+      }
+    };
+    mc.addEventListener('click', handleMapTap);
+    mc.addEventListener('touchend', e=>{ e.preventDefault(); const t=e.changedTouches[0]; handleMapTap({clientX:t.clientX,clientY:t.clientY}); },{passive:false});
+  }
+
+  /* Scene choices */
+  document.querySelectorAll('.choice').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      audio.clickSfx(); haptic([8]);
+      const i=parseInt(el.dataset.choice);
+      G.currentChallenge=G.currentScene.choices[i];
+      G.selectedCards=[]; G.screen='cardPlay'; render();
+    });
+  });
+
+  /* Back to map */
+  q('#btn-back-map')?.addEventListener('click', ()=>{
+    audio.clickSfx(); haptic([8]); G.screen='map'; render();
+  });
+
+  /* Back to scene */
+  q('#btn-back-scene')?.addEventListener('click', ()=>{
+    audio.clickSfx(); haptic([8]); G.selectedCards=[]; G.screen='scene'; render();
+  });
+
+  /* Card tap */
+  document.querySelectorAll('.sigil-card').forEach(el=>{
+    const tap = ()=>{
+      const idx=parseInt(el.dataset.idx);
+      const was=G.selectedCards.includes(idx);
+      was ? G.selectedCards.splice(G.selectedCards.indexOf(idx),1) : G.selectedCards.push(idx);
+      was ? audio.cardDrop() : audio.cardPick();
+      haptic([6]);
+      render();
+    };
+    el.addEventListener('click', tap);
+  });
+
+  /* Resolve */
+  q('#btn-resolve')?.addEventListener('click', ()=>{
+    if(!G.selectedCards.length) return;
+    haptic([10]); resolveChallenge();
+  });
+
+  /* Continue from resolution */
+  q('#btn-continue')?.addEventListener('click', ()=>{
+    audio.clickSfx(); haptic([8]);
+    G.screen = G.lastResult?.success ? 'map' : 'scene';
+    render();
+  });
+
+  /* Restart */
+  q('#btn-restart')?.addEventListener('click', ()=>{
+    audio.clickSfx(); haptic([10]); G.screen='roleSelect'; render();
+  });
+}
+
+/* ── Global mute button ── */
+q('#mute-btn').addEventListener('click', ()=>{
+  audio.init();
+  const m = audio.toggle();
+  q('#mute-btn').textContent = m ? '🔇' : '🎵';
+  haptic([6]);
+});
+
+/* ═══════════════════════════════════════════════════════
+   SERVICE WORKER REGISTRATION
+   ═══════════════════════════════════════════════════════ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js')
+      .then(()=>console.log('[女書] SW registered'))
+      .catch(e=>console.warn('[女書] SW failed:', e));
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   BOOT
+   ═══════════════════════════════════════════════════════ */
+window.addEventListener('resize', ()=>{
+  resizeBg();
+  if(G.screen==='map') setTimeout(drawMap, 20);
+});
+
+resizeBg();
+animBg();
+render();
+</script>
+</body>
+</html>

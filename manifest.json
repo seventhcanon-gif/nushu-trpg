@@ -1,0 +1,26 @@
+{
+  "name": "女書：失重之歌",
+  "short_name": "女書",
+  "description": "一個關於符號、引力與女性連結的卡牌RPG — Antigravity TRPG System",
+  "start_url": "./game.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080408",
+  "theme_color": "#080408",
+  "lang": "zh-TW",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
