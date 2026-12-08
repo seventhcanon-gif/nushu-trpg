@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨箋歸途：三朝女書卷 — 3–5人同機女書穿越物語</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Xuan-paper & ink particle canvas -->
+  <canvas id="ink-canvas" aria-hidden="true"></canvas>
+
+  <!-- Persistent top navigation ribbon -->
+  <header id="top-bar" class="top-bar hidden">
+    <div class="top-brand">
+      <span class="seal-mini">女書</span>
+      <span class="brand-name">墨箋歸途</span>
+      <span id="top-chapter-label" class="chapter-pill">序章</span>
+    </div>
+
+    <div class="chapter-steps" id="chapter-steps" aria-label="書卷進度">
+      <span class="step-dot" data-ch="1">一</span>
+      <span class="step-dot" data-ch="2">二</span>
+      <span class="step-dot" data-ch="3">三</span>
+      <span class="step-dot" data-ch="4">四</span>
+      <span class="step-dot" data-ch="5">終</span>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-open-bag" class="icon-btn" type="button" title="查看全隊行囊">
+        <span class="btn-glyph">囊</span>
+        <span class="btn-label">行囊 <em id="bag-count">0</em></span>
+      </button>
+      <button id="btn-open-guide" class="icon-btn" type="button" title="女書與規則說明">
+        <span class="btn-glyph">卷</span>
+        <span class="btn-label">指南</span>
+      </button>
+      <button id="btn-audio-toggle" class="icon-btn" type="button" title="切換古琴音效">
+        <span id="audio-icon" class="btn-glyph">音</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app-shell">
+    <!-- ==================== SCREEN 1: TITLE ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="book-cover">
+        <div class="book-stitch" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="cover-inner">
+          <div class="cover-meta">
+            <span class="meta-tag">3–5人同機遊玩</span>
+            <span class="meta-dot">・</span>
+            <span class="meta-tag">選項獲物</span>
+            <span class="meta-dot">・</span>
+            <span class="meta-tag">三重結局</span>
+          </div>
+
+          <div class="cover-cartouche">
+            <div class="vertical-sub">江永清末遺卷・互動敘事桌遊</div>
+            <h1 class="cover-title">墨箋歸途</h1>
+            <p class="cover-subtitle">三朝女書卷</p>
+            <div class="cover-seal">歸途印</div>
+          </div>
+
+          <p class="cover-blurb">
+            一場驟雨，一冊未寫完的清末江永《三朝書》。<br />
+            細長的柳葉女書字從宣紙上浮起，將三至五位同行的你們捲入百年前的瀟水墨境。<br />
+            唯有輪流抉擇、收集散落於書頁間的<strong>女書器物</strong>，並在末頁完成<strong>封卷儀式</strong>，方能尋得回到現實之路。
+          </p>
+
+          <div class="cover-actions">
+            <button id="btn-start-setup" class="btn-primary" type="button">展開書卷・開始旅途</button>
+            <button id="btn-title-guide" class="btn-secondary" type="button">閱讀女書背景與規則</button>
+          </div>
+
+          <div id="ending-collection-bar" class="ending-collection-bar">
+            <span class="collection-label">已見證結局：</span>
+            <span id="badge-end-1" class="end-badge locked">一・破紙還真</span>
+            <span id="badge-end-2" class="end-badge locked">二・圓卷合歡</span>
+            <span id="badge-end-3" class="end-badge locked">三・墨魂長留</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: PLAYER SETUP ==================== -->
+    <section id="screen-setup" class="screen">
+      <div class="scroll-card setup-card">
+        <div class="section-header">
+          <span class="seal-tag">入卷名錄</span>
+          <h2>同行旅人登記</h2>
+          <p class="section-desc">選擇同機遊玩人數（3至5人），為每位旅人填寫姓名與隨行身份，輪流操作鍵盤滑鼠展開旅途。</p>
+        </div>
+
+        <div class="count-selector" role="group" aria-label="選擇遊玩人數">
+          <button class="count-btn active" data-count="3" type="button">3 人同行</button>
+          <button class="count-btn" data-count="4" type="button">4 人同行</button>
+          <button class="count-btn" data-count="5" type="button">5 人同行</button>
+        </div>
+
+        <div id="player-setup-grid" class="player-setup-grid"></div>
+
+        <div class="setup-footer">
+          <button id="btn-back-title" class="btn-ghost" type="button">返回封面</button>
+          <button id="btn-begin-story" class="btn-primary" type="button">翻開第一頁・墜入墨境</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: CHAPTER PROLOGUE ==================== -->
+    <section id="screen-prologue" class="screen">
+      <div class="scroll-card prologue-card">
+        <div class="prologue-ribbon">
+          <span id="prologue-num" class="seal-tag">第一回</span>
+          <span id="prologue-location" class="location-tag">瀟水畔・墨雨渡口</span>
+        </div>
+
+        <h2 id="prologue-title" class="prologue-title">墨雨渡口</h2>
+        <blockquote id="prologue-poem" class="nushu-poem"></blockquote>
+
+        <div id="prologue-story" class="prologue-story"></div>
+
+        <div id="prologue-party-order" class="party-order-strip"></div>
+
+        <div class="prologue-actions">
+          <button id="btn-enter-chapter" class="btn-primary" type="button">開始本回抉擇</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: HOT-SEAT TURN ==================== -->
+    <section id="screen-turn" class="screen">
+      <!-- Turn Seat-Pass Banner -->
+      <div id="turn-banner" class="turn-banner">
+        <div class="turn-player-id">
+          <span id="turn-seal" class="player-seal">印</span>
+          <div>
+            <div class="turn-prompt-label">請將操作交給目前旅人</div>
+            <div class="turn-player-name">
+              <strong id="turn-name">旅人甲</strong>
+              <span id="turn-role" class="role-badge">古籍修復師</span>
+            </div>
+          </div>
+        </div>
+        <div class="turn-progress-box">
+          <span id="turn-counter">第 1 / 3 位抉擇</span>
+          <div id="turn-satchel-mini" class="mini-satchel"></div>
+        </div>
+      </div>
+
+      <!-- Main Scene Panel -->
+      <div class="turn-layout">
+        <article class="scroll-card scene-card">
+          <div class="scene-top-meta">
+            <span id="scene-vignette-tag" class="vignette-tag">遇境・其一</span>
+            <span id="scene-nushu-motif" class="nushu-motif">女書意象：渡</span>
+          </div>
+
+          <h3 id="scene-title" class="scene-title">渡口浮箋</h3>
+          <p id="scene-body" class="scene-body"></p>
+
+          <!-- Teammate Borrow-Item Synergy Bar -->
+          <div id="synergy-bar" class="synergy-bar hidden">
+            <div class="synergy-header">
+              <span class="synergy-badge">隊友借物共鳴</span>
+              <span id="synergy-desc" class="synergy-desc"></span>
+            </div>
+            <button id="btn-borrow-item" class="btn-synergy" type="button">借用隊友道具</button>
+          </div>
+
+          <!-- Active borrowed confirmation -->
+          <div id="synergy-active-note" class="synergy-active-note hidden"></div>
+        </article>
+
+        <!-- Choices Column -->
+        <div id="choices-container" class="choices-column"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 5: ITEM REWARD OVERLAY ==================== -->
+    <div id="modal-reward" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reward-item-name">
+      <div class="modal-paper reward-paper">
+        <div class="reward-top">
+          <span id="reward-player-badge" class="seal-tag">旅人獲得器物</span>
+          <span id="reward-resonance-badge" class="resonance-pill">破墨</span>
+        </div>
+
+        <p id="reward-outcome-text" class="reward-outcome-text"></p>
+
+        <div class="item-showcase">
+          <div id="reward-item-icon" class="item-icon-frame">竹</div>
+          <div class="item-details">
+            <div class="item-title-row">
+              <h3 id="reward-item-name">斷尖竹筆</h3>
+              <span id="reward-upgrade-tag" class="upgrade-badge hidden">✦ 共鳴強化 +2</span>
+            </div>
+            <p id="reward-item-lore" class="item-lore"></p>
+            <p id="reward-item-hint" class="item-hint"></p>
+          </div>
+        </div>
+
+        <div class="reward-footer">
+          <button id="btn-reward-continue" class="btn-primary" type="button">收入行囊・下一位旅人</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN 6: CHAPTER SUMMARY ==================== -->
+    <section id="screen-summary" class="screen">
+      <div class="scroll-card summary-card">
+        <div class="section-header">
+          <span id="summary-chapter-seal" class="seal-tag">第一回・結算</span>
+          <h2 id="summary-heading">本回行囊盤點</h2>
+          <p id="summary-ink-mood" class="ink-mood-note"></p>
+        </div>
+
+        <div id="summary-players-grid" class="summary-players-grid"></div>
+
+        <div class="summary-footer">
+          <button id="btn-next-chapter" class="btn-primary" type="button">翻開下一回書頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 7: FINAL RITUAL (CHAPTER 5) ==================== -->
+    <section id="screen-ritual" class="screen">
+      <div class="scroll-card ritual-card">
+        <div class="section-header">
+          <span class="seal-tag">第五回・末頁無字箋</span>
+          <h2>封卷儀式：獻物歸途</h2>
+          <p class="section-desc">
+            三朝書的最後一頁在眾人面前緩緩攤開，紙頁另一端隱約透出檔案室的微光。<br />
+            每位旅人須從行囊中擇出<strong>一件器物</strong>置於墨硯紙案上，眾人的獻物與一路抉擇，將共同決定你們如何離開女書之境。
+          </p>
+        </div>
+
+        <!-- Ritual Altar Slots -->
+        <div class="ritual-altar">
+          <div class="altar-header">
+            <span>墨案獻物位</span>
+            <span id="ritual-resonance-hint" class="altar-aura">墨韻未定・等待獻物</span>
+          </div>
+          <div id="ritual-slots" class="ritual-slots"></div>
+        </div>
+
+        <!-- Active Player Selection Area -->
+        <div id="ritual-picker" class="ritual-picker">
+          <div class="ritual-picker-head">
+            <span id="ritual-turn-seal" class="player-seal">印</span>
+            <div>
+              <div class="turn-prompt-label">輪到以下旅人選擇獻物（可與眾人商議）</div>
+              <strong id="ritual-turn-name" class="ritual-turn-name">旅人</strong>
+            </div>
+          </div>
+          <div id="ritual-item-choices" class="ritual-item-choices"></div>
+        </div>
+
+        <!-- Final Confirm Button -->
+        <div id="ritual-confirm-bar" class="ritual-confirm-bar hidden">
+          <p class="ritual-ready-text">所有旅人皆已將器物置於末頁。若要更改，可點擊上方任一獻物重新挑選；確認無誤後即可落印封卷。</p>
+          <div class="ritual-confirm-actions">
+            <button id="btn-ritual-reset" class="btn-ghost" type="button">重新選擇獻物</button>
+            <button id="btn-seal-scroll" class="btn-primary btn-vermilion" type="button">落印封卷・迎向結局</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 8: ENDING ==================== -->
+    <section id="screen-ending" class="screen">
+      <div id="ending-card" class="scroll-card ending-card">
+        <div class="ending-header">
+          <span id="ending-index-badge" class="seal-tag">結局一 / 共三結局</span>
+          <h2 id="ending-title" class="ending-title">破紙還真・墨散歸途</h2>
+          <p id="ending-subtitle" class="ending-subtitle"></p>
+        </div>
+
+        <blockquote id="ending-poem" class="nushu-poem"></blockquote>
+
+        <div id="ending-story" class="ending-story"></div>
+
+        <div class="ending-breakdown">
+          <h3>末頁獻物與墨韻結算</h3>
+          <div id="ending-scores" class="ending-scores"></div>
+          <div id="ending-offerings" class="ending-offerings"></div>
+        </div>
+
+        <div class="ending-epilogues">
+          <h3>同行旅人後日談</h3>
+          <div id="ending-player-notes" class="ending-player-notes"></div>
+        </div>
+
+        <div class="ending-actions">
+          <button id="btn-replay-same" class="btn-primary" type="button">原班人馬・再探其他結局</button>
+          <button id="btn-replay-title" class="btn-secondary" type="button">返回書卷封面</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: PARTY INVENTORY ==================== -->
+  <div id="modal-bag" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="全隊行囊">
+    <div class="modal-paper bag-paper">
+      <div class="modal-head">
+        <div>
+          <span class="seal-tag">隨行書囊</span>
+          <h3>全隊已獲道具總覽</h3>
+        </div>
+        <button id="btn-close-bag" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="bag-content" class="bag-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUIDE & NUSHU GLOSSARY ==================== -->
+  <div id="modal-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="遊玩指南與女書介紹">
+    <div class="modal-paper guide-paper">
+      <div class="modal-head">
+        <div>
+          <span class="seal-tag">卷首凡例</span>
+          <h3>遊玩規則與江永女書小識</h3>
+        </div>
+        <button id="btn-close-guide" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="guide-body">
+        <div class="guide-block">
+          <h4>一、同機輪流玩法（3–5人）</h4>
+          <p>所有玩家圍坐於同一台電腦前。遊戲共有五回：前四回中，每位旅人依序接手操作並面臨獨立遇境，<strong>選擇不同選項將獲得截然不同的專屬道具</strong>收入行囊。</p>
+        </div>
+        <div class="guide-block">
+          <h4>二、隊友借物共鳴</h4>
+          <p>自第二回起，若其他旅人的行囊中恰好持有與當前遇境相呼應的器物，畫面將亮起<strong>「隊友借物共鳴」</strong>提示。討論並借用該道具，能將本回合獲得的新器物昇華為<strong>共鳴強化道具（+2 墨韻權重）</strong>，大幅左右終局走向！</p>
+        </div>
+        <div class="guide-block">
+          <h4>三、三種墨韻與三重結局</h4>
+          <ul>
+            <li><strong>破墨（靛青）</strong>：理性抽離、尋覓現世破口，傾向<strong>《破紙還真》</strong>結局——撕裂紙界，全體安然返現。</li>
+            <li><strong>共情（朱砂）</strong>：體恤女書歌吟、成全老同之約，傾向<strong>《圓卷合歡》</strong>結局——補全三朝書，滿載祝福歸返現實。</li>
+            <li><strong>沉墨（幽玄）</strong>：深探異象、以己身代筆續寫，傾向<strong>《墨魂長留》</strong>結局——半身歸返、半影永駐書卷成為新主。</li>
+          </ul>
+          <p class="guide-tip">第五回的<strong>「封卷儀式」</strong>中，每人須挑出一件道具獻於末頁，獻物墨韻權重極高，足以在最後關頭定鼎或逆轉結局！</p>
+        </div>
+        <div class="guide-block">
+          <h4>四、江永女書文化小識</h4>
+          <p><strong>女書</strong>流傳於湖南江永上江圩一帶，字形修長斜逸如柳葉，由女性代代相傳，用於書寫<strong>《三朝書》</strong>（女子出嫁三日後由親友與「老同」贈送的賀書）、花帶與歌扇，既是訴苦抒懷的密語，也是跨越世代的姊妹羈絆。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="story-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

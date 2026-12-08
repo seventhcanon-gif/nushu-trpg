@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/nushu-scroll/index.html"
+    },
+    {
+      "source": "/style.css",
+      "destination": "/nushu-scroll/style.css"
+    },
+    {
+      "source": "/story-data.js",
+      "destination": "/nushu-scroll/story-data.js"
+    },
+    {
+      "source": "/app.js",
+      "destination": "/nushu-scroll/app.js"
+    }
+  ]
+}
